@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>NoFomo</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0A0B14; --card:#151726; --card2:#1D2033; --line:#2A2E48;
+  --text:#F4F5FA; --muted:#8B90AD;
+  --accent:#FF5C39; --accent2:#7C5CFF; --ok:#2EE59D;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;font-size:15px;padding-bottom:90px;min-height:100vh}
+.wrap{max-width:480px;margin:0 auto;padding:16px}
+h1,h2,.display{font-family:Unbounded,sans-serif}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.logo{font-family:Unbounded;font-weight:800;font-size:20px;letter-spacing:-.5px}
+.logo span{color:var(--accent)}
+.hello{color:var(--muted);font-size:13px}
+.pill{display:inline-flex;align-items:center;gap:6px;background:var(--card2);border:1px solid var(--line);padding:6px 12px;border-radius:99px;font-size:12px;font-weight:600}
+.pill.live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 0 var(--accent);animation:pulse 1.6s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 8px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.hero{background:linear-gradient(135deg,var(--accent2),#4B2FD6 60%,#2A1A8C);border-radius:24px;padding:20px;position:relative;overflow:hidden;margin-bottom:14px}
+.hero::after{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:var(--accent);opacity:.35;filter:blur(30px)}
+.hero .label{font-size:12px;opacity:.8;text-transform:uppercase;letter-spacing:1px;font-weight:600}
+.timer{font-family:Unbounded;font-weight:800;font-size:40px;letter-spacing:-1px;margin:6px 0 4px;font-variant-numeric:tabular-nums}
+.hero .sub{font-size:13px;opacity:.85}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:12px}
+.card h3{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;font-weight:600}
+.stage{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.stage:last-child{border:0}
+.stage .t{font-weight:700;width:52px;flex-shrink:0;font-variant-numeric:tabular-nums}
+.stage.done{opacity:.4}
+.stage.now .t{color:var(--accent)}
+.stage.now .n::after{content:" · сейчас";color:var(--accent);font-weight:600;font-size:12px}
+.news{padding:12px;background:var(--card2);border-radius:14px;margin-bottom:8px}
+.news .w{font-size:12px;color:var(--muted);margin-bottom:4px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:15px;border:0;border-radius:16px;font-family:inherit;font-weight:700;font-size:15px;cursor:pointer;transition:transform .1s}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.ghost{background:var(--card2);color:var(--text);border:1px solid var(--line)}
+.btn+.btn{margin-top:8px}
+input,textarea{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:13px;color:var(--text);font-family:inherit;font-size:15px;margin-bottom:8px;outline:none}
+input:focus,textarea:focus{border-color:var(--accent2)}
+.members{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
+.ava{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px}
+.big{font-family:Unbounded;font-weight:800;font-size:22px}
+.muted{color:var(--muted);font-size:13px}
+.points{display:flex;justify-content:space-between;align-items:center}
+.points .big{color:var(--ok)}
+.quest{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.quest:last-child{border:0}
+.qi{width:44px;height:44px;border-radius:14px;background:var(--card2);display:grid;place-items:center;font-size:22px;flex-shrink:0}
+.quest .info{flex:1}
+.quest .name{font-weight:600}
+.badge{font-size:12px;font-weight:700;padding:5px 10px;border-radius:99px;background:var(--card2);color:var(--muted)}
+.badge.got{background:rgba(46,229,157,.15);color:var(--ok)}
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}
+.place{font-family:Unbounded;font-weight:800;width:28px;text-align:center}
+.row.p1 .place{color:#FFC93C}.row.p2 .place{color:#C9D1E8}.row.p3 .place{color:#E89B5C}
+.row .info{flex:1}
+.score{font-weight:800;font-variant-numeric:tabular-nums}
+.vote{border:1px solid var(--line);background:transparent;color:var(--text);border-radius:99px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer}
+.vote.on{background:var(--accent);border-color:var(--accent)}
+.tabs{position:fixed;bottom:0;left:0;right:0;background:rgba(10,11,20,.92);backdrop-filter:blur(16px);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+.tab{flex:1;background:none;border:0;color:var(--muted);font-family:inherit;font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;cursor:pointer}
+.tab svg{width:24px;height:24px}
+.tab.on{color:var(--accent)}
+.page{display:none;animation:in .25s ease}
+.page.on{display:block}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:600;font-size:14px;opacity:0;transition:.3s;pointer-events:none;z-index:9;max-width:90%;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.status{display:flex;align-items:center;gap:8px;padding:12px;border-radius:14px;background:rgba(46,229,157,.12);color:var(--ok);font-weight:600;font-size:14px;margin-bottom:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div><div class="logo">No<span>Fomo</span></div><div class="hello" id="hello">Привет!</div></div>
+    <div class="pill live" id="livePill">LIVE</div>
+  </div>
+
+  <!-- ГЛАВНАЯ -->
+  <section class="page on" id="p-home">
+    <div class="hero">
+      <div class="label" id="heroLabel">До дедлайна</div>
+      <div class="timer" id="timer">--:--:--</div>
+      <div class="sub" id="heroSub"></div>
+    </div>
+    <div class="card"><h3>Объявления</h3><div id="news"></div></div>
+    <div class="card"><h3>Расписание</h3><div id="schedule"></div></div>
+  </section>
+
+  <!-- КОМАНДА -->
+  <section class="page" id="p-team">
+    <div class="card">
+      <h3>Моя команда</h3>
+      <div class="big" id="teamName"></div>
+      <div class="members" id="members"></div>
+      <div class="muted" id="teamTrack"></div>
+    </div>
+    <div class="card">
+      <h3>Сдача проекта</h3>
+      <div id="submitBox"></div>
+    </div>
+    <div class="card">
+      <h3>Нужна помощь?</h3>
+      <p class="muted" style="margin-bottom:12px">Ментор получит уведомление и подойдёт к вашему столу.</p>
+      <button class="btn primary" id="mentorBtn">🙋 Позвать ментора</button>
+    </div>
+  </section>
+
+  <!-- КВЕСТЫ -->
+  <section class="page" id="p-quests">
+    <div class="card points">
+      <div><h3 style="margin:0">Мои баллы</h3><div class="muted">Обменяй на призы у стенда</div></div>
+      <div class="big" id="points">0</div>
+    </div>
+    <button class="btn primary" id="scanBtn" style="margin-bottom:12px">📷 Сканировать QR</button>
+    <div class="card"><h3>Задания</h3><div id="quests"></div></div>
+  </section>
+
+  <!-- РЕЙТИНГ -->
+  <section class="page" id="p-rank">
+    <div class="card">
+      <h3>Рейтинг жюри</h3>
+      <div id="rank"></div>
+    </div>
+    <div class="card">
+      <h3>Приз зрительских симпатий</h3>
+      <p class="muted" style="margin-bottom:6px">Один голос, можно поменять до конца финала.</p>
+      <div id="voteList"></div>
+    </div>
+  </section>
+</div>
+
+<nav class="tabs">
+  <button class="tab on" data-p="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Главная</button>
+  <button class="tab" data-p="team"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.8.7 3 2.5 3.5 5.2"/></svg>Команда</button>
+  <button class="tab" data-p="quests"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z"/></svg>Квесты</button>
+  <button class="tab" data-p="rank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>Рейтинг</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ НАСТРОЙКИ ХАКАТОНА — меняй здесь ============ */
+const CONFIG = {
+  // Дедлайн сдачи проектов (время Ташкента, +05:00)
+  deadline: "2026-12-13T18:00:00+05:00",
+  schedule: [
+    { time: "09:00", name: "Регистрация и кофе" },
+    { time: "10:00", name: "Открытие, объявление задания" },
+    { time: "10:30", name: "Старт работы команд" },
+    { time: "13:30", name: "Обед от APEX PIZZA 🍕" },
+    { time: "18:00", name: "Дедлайн сдачи проектов" },
+    { time: "18:30", name: "Питчи команд" },
+    { time: "20:00", name: "Награждение" }
+  ],
+  news: [
+    { when: "10 мин назад", text: "Менторы на месте! Жми «Позвать ментора» во вкладке Команда." },
+    { when: "1 ч назад", text: "Стенд CLICK ждёт вас — там QR на +50 баллов." }
+  ],
+  // QR-коды квестов: текст внутри QR → задание
+  quests: [
+    { code: "NOFOMO-CLICK",  icon: "💳", name: "Стенд CLICK",        points: 50 },
+    { code: "NOFOMO-PIZZA",  icon: "🍕", name: "APEX PIZZA",         points: 30 },
+    { code: "NOFOMO-MENTOR", icon: "🧠", name: "Поговори с ментором", points: 40 },
+    { code: "NOFOMO-PHOTO",  icon: "📸", name: "Фотозона",           points: 20 }
+  ],
+  // Тестовые данные — потом придут с сервера
+  team: { name: "Byte Squad", track: "Трек: EdTech", members: ["Ты", "Азиз", "Мадина", "Тимур"] },
+  teams: [
+    { name: "Byte Squad", score: 87 },
+    { name: "404 Founders", score: 91 },
+    { name: "Plov.js", score: 78 },
+    { name: "Night Owls", score: 84 },
+    { name: "Samarkand AI", score: 73 }
+  ]
+};
+/* ========================================================= */
+
+const tg = window.Telegram?.WebApp;
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor("#0A0B14"); tg.setBackgroundColor("#0A0B14"); } catch(e){} }
+const haptic = t => { try { tg?.HapticFeedback?.impactOccurred(t || "light"); } catch(e){} };
+const store = {
+  get(k, d){ try { const v = localStorage.getItem("nf_"+k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem("nf_"+k, JSON.stringify(v)); } catch(e){} }
+};
+const $ = id => document.getElementById(id);
+const toast = msg => { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2400); };
+
+// Имя из Telegram
+const user = tg?.initDataUnsafe?.user;
+$("hello").textContent = user ? `Привет, ${user.first_name}!` : "Привет, участник!";
+
+// Вкладки
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
+  haptic();
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll(".page").forEach(p => p.classList.toggle("on", p.id === "p-" + b.dataset.p));
+  window.scrollTo(0, 0);
+});
+
+// Таймер
+const pad = n => String(n).padStart(2, "0");
+function tick(){
+  const left = new Date(CONFIG.deadline) - new Date();
+  if (left <= 0) { $("timer").textContent = "00:00:00"; $("heroSub").textContent = "Время вышло — переходим к питчам!"; return; }
+  const d = Math.floor(left / 864e5), h = Math.floor(left % 864e5 / 36e5), m = Math.floor(left % 36e5 / 6e4), s = Math.floor(left % 6e4 / 1e3);
+  $("timer").textContent = (d ? d + "д " : "") + `${pad(h)}:${pad(m)}:${pad(s)}`;
+  $("heroSub").textContent = d ? "Хакатон скоро — готовь команду" : "Успей сдать проект во вкладке «Команда»";
+}
+tick(); setInterval(tick, 1000);
+
+// Расписание (текущий этап по времени)
+function renderSchedule(){
+  const now = new Date(), mins = now.getHours() * 60 + now.getMinutes();
+  const toM = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+  let nowIdx = -1; CONFIG.schedule.forEach((s, i) => { if (toM(s.time) <= mins) nowIdx = i; });
+  $("schedule").innerHTML = CONFIG.schedule.map((s, i) =>
+    `<div class="stage ${i < nowIdx ? "done" : i === nowIdx ? "now" : ""}"><div class="t">${s.time}</div><div class="n">${s.name}</div></div>`).join("");
+}
+renderSchedule();
+$("news").innerHTML = CONFIG.news.map(n => `<div class="news"><div class="w">${n.when}</div>${n.text}</div>`).join("");
+
+// Команда
+const colors = ["#FF5C39", "#7C5CFF", "#2EE59D", "#FFC93C", "#3CB8FF"];
+$("teamName").textContent = CONFIG.team.name;
+$("teamTrack").textContent = CONFIG.team.track;
+$("members").innerHTML = CONFIG.team.members.map((m, i) => `<div class="ava" style="background:${colors[i % 5]}" title="${m}">${m[0]}</div>`).join("");
+
+function renderSubmit(){
+  const sub = store.get("submission", null);
+  $("submitBox").innerHTML = sub
+    ? `<div class="status">✅ Проект сдан</div><div class="muted" style="word-break:break-all;margin-bottom:12px">${sub.link}</div><button class="btn ghost" id="editSub">Изменить</button>`
+    : `<input id="subLink" placeholder="Ссылка: GitHub, Figma, сайт"><textarea id="subDesc" rows="3" placeholder="Коротко: что вы сделали?"></textarea><button class="btn primary" id="sendSub">Отправить проект</button>`;
+  if (sub) $("editSub").onclick = () => { store.set("submission", null); renderSubmit(); };
+  else $("sendSub").onclick = () => {
+    const link = $("subLink").value.trim();
+    if (!link) { haptic("heavy"); toast("Добавь ссылку на проект"); return; }
+    store.set("submission", { link, desc: $("subDesc").value.trim() });
+    haptic("medium"); toast("Проект отправлен жюри 🚀"); renderSubmit();
+  };
+}
+renderSubmit();
+
+$("mentorBtn").onclick = () => {
+  haptic("medium");
+  const msg = "Запрос отправлен! Ты 2-й в очереди, ментор подойдёт к вашему столу.";
+  tg?.showAlert ? tg.showAlert(msg) : toast(msg);
+};
+
+// Квесты
+function renderQuests(){
+  const done = store.get("quests", []);
+  const pts = CONFIG.quests.filter(q => done.includes(q.code)).reduce((s, q) => s + q.points, 0);
+  $("points").textContent = pts;
+  $("quests").innerHTML = CONFIG.quests.map(q => {
+    const got = done.includes(q.code);
+    return `<div class="quest"><div class="qi">${q.icon}</div><div class="info"><div class="name">${q.name}</div><div class="muted">Найди QR на месте</div></div><div class="badge ${got ? "got" : ""}">${got ? "✓ +" : "+"}${q.points}</div></div>`;
+  }).join("");
+}
+function claim(code){
+  const q = CONFIG.quests.find(x => x.code === code.trim());
+  const done = store.get("quests", []);
+  if (!q) { haptic("heavy"); toast("Неизвестный QR-код"); return; }
+  if (done.includes(q.code)) { toast("Этот квест уже засчитан"); return; }
+  done.push(q.code); store.set("quests", done);
+  haptic("medium"); toast(`+${q.points} баллов · ${q.name}`); renderQuests();
+}
+$("scanBtn").onclick = () => {
+  haptic();
+  if (tg?.showScanQrPopup && tg.platform !== "unknown") {
+    tg.showScanQrPopup({ text: "Наведи камеру на QR квеста" }, text => { claim(text); return true; });
+  } else {
+    const c = prompt("Тест в браузере: введи код QR (например NOFOMO-CLICK)");
+    if (c) claim(c);
+  }
+};
+renderQuests();
+
+// Рейтинг и голосование
+function renderRank(){
+  const sorted = [...CONFIG.teams].sort((a, b) => b.score - a.score);
+  $("rank").innerHTML = sorted.map((t, i) =>
+    `<div class="row p${i + 1}"><div class="place">${i + 1}</div><div class="info"><b>${t.name}</b></div><div class="score">${t.score}</div></div>`).join("");
+  const my = store.get("vote", null);
+  $("voteList").innerHTML = CONFIG.teams.filter(t => t.name !== CONFIG.team.name).map(t =>
+    `<div class="row"><div class="info">${t.name}</div><button class="vote ${my === t.name ? "on" : ""}" data-t="${t.name}">${my === t.name ? "Твой голос ✓" : "Голосовать"}</button></div>`).join("");
+  document.querySelectorAll(".vote").forEach(b => b.onclick = () => {
+    store.set("vote", b.dataset.t); haptic("medium"); toast("Голос учтён"); renderRank();
+  });
+}
+renderRank();
+</script>
+</body>
+</html>
