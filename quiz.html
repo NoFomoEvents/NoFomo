@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>IHL Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;900&family=Inter:wght@600;700;800;900&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+:root{--bg:#040714;--card:#0B1230;--card2:#121B45;--line:#1E2A66;--text:#F3F6FF;--muted:#8C98CC;--soft:#B9C6FF;
+--blue:#2F5BFF;--blue2:#5B80FF;--green:#2EE59D;--red:#FF3D5A;
+--a0:#E5384F;--a1:#2F5BFF;--a2:#E0A100;--a3:#1FAF73;
+--display:"Unbounded","Arial Black",sans-serif;--body:"Inter",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font-family:var(--body);font-weight:700;
+  background:radial-gradient(80% 50% at 100% 0%,rgba(47,91,255,.32),transparent 70%),radial-gradient(60% 40% at 0% 100%,rgba(47,91,255,.2),transparent 70%),var(--bg);
+  padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(16px,env(safe-area-inset-left));overflow-x:hidden}
+h1,h2,.disp{font-family:var(--display);font-weight:900;letter-spacing:-.03em;line-height:1.05;text-wrap:balance}
+mark{background:var(--blue);color:#fff;padding:0 .16em;border-radius:.16em;display:inline-block;transform:rotate(-1.5deg)}
+.scr{display:none;min-height:100vh;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px 0;text-align:center}
+.scr.on{display:flex}
+.logo{font-family:var(--display);font-weight:900;font-size:20px}.logo span{color:var(--blue2)}
+.muted{color:var(--muted);font-weight:600}
+.box{width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:22px;display:grid;gap:12px}
+input{width:100%;background:var(--card2);border:2px solid var(--line);color:var(--text);border-radius:16px;padding:16px;font-family:var(--body);font-size:20px;font-weight:800;text-align:center;outline:none}
+input:focus{border-color:var(--blue2)}
+#pinIn{font-family:var(--mono);letter-spacing:.3em;font-size:28px}
+.btn{border:0;border-radius:16px;padding:17px 22px;font-family:var(--body);font-weight:900;font-size:17px;cursor:pointer;background:var(--blue);color:#fff;box-shadow:0 10px 30px rgba(47,91,255,.4)}
+.btn:active{transform:scale(.98)}.btn:disabled{opacity:.5}
+.btn.ghost{background:var(--card2);box-shadow:none;border:1px solid var(--line)}
+.err{color:var(--red);min-height:20px;font-size:14px}
+/* answers */
+.ans{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+.ans button,.ans div{border:0;border-radius:20px;color:#fff;font-family:var(--body);font-weight:900;font-size:17px;padding:18px 14px;min-height:96px;display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer;position:relative}
+.ans .L{font-family:var(--display);font-size:24px;width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.22);display:grid;place-items:center;flex-shrink:0}
+.ans .c0{background:var(--a0)}.ans .c1{background:var(--a1)}.ans .c2{background:var(--a2)}.ans .c3{background:var(--a3)}
+.ans .dim{opacity:.25}.ans .right{outline:4px solid #fff;box-shadow:0 0 40px rgba(255,255,255,.35)}
+.qtext{font-size:clamp(22px,5vw,30px);max-width:900px}
+.big{font-family:var(--display);font-weight:900;font-size:clamp(48px,12vw,90px);letter-spacing:-.04em}
+.res{width:100%;max-width:420px;border-radius:26px;padding:28px}
+.res.ok{background:linear-gradient(150deg,#16A56D,#0C6E49)}.res.no{background:linear-gradient(150deg,#C42B44,#7E1628)}.res.wait{background:var(--card)}
+.pill{display:inline-block;background:rgba(4,7,20,.35);padding:8px 14px;border-radius:99px;font-family:var(--mono)}
+/* host */
+.host{display:none;min-height:100vh;padding:28px 0;flex-direction:column;gap:22px;max-width:1280px;margin:0 auto}
+.host.on{display:flex}
+.hbar{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.pinbox{background:var(--text);color:var(--bg);border-radius:24px;padding:18px 28px;display:flex;align-items:center;gap:24px;flex-wrap:wrap;justify-content:center}
+.pinbox .k{font-size:14px;font-weight:900;color:#5A6390;text-transform:uppercase;letter-spacing:.12em}
+.pinbox .pin{font-family:var(--mono);font-weight:800;font-size:clamp(44px,8vw,84px);letter-spacing:.12em;line-height:1}
+.pinbox .url{font-family:var(--mono);font-size:clamp(14px,1.8vw,20px);font-weight:800}
+.names{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;min-height:60px}
+.names button{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-family:var(--body);font-weight:800;font-size:16px;cursor:pointer;animation:pop .3s ease}
+.names button:hover{border-color:var(--red);text-decoration:line-through}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.count{font-family:var(--display);font-weight:900;font-size:22px}
+.hq{display:grid;grid-template-columns:120px 1fr 120px;gap:20px;align-items:center}
+.circle{width:110px;height:110px;border-radius:50%;background:var(--blue);display:grid;place-items:center;font-family:var(--display);font-weight:900;font-size:40px;box-shadow:0 0 50px rgba(47,91,255,.5)}
+.stat{text-align:center}.stat b{display:block;font-family:var(--display);font-size:40px}
+.hq .qtext{font-size:clamp(26px,3.4vw,44px);text-align:center;justify-self:center}
+.host .ans button,.host .ans div{min-height:110px;font-size:clamp(18px,2vw,26px);cursor:default}
+.bars{display:flex;gap:18px;align-items:flex-end;justify-content:center;height:180px}
+.bars .bar{width:90px;border-radius:12px 12px 0 0;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;color:#fff;font-family:var(--display);font-size:22px;padding-top:6px;min-height:36px;transition:height .6s}
+.expl{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 20px;font-size:20px;color:var(--soft);text-align:center;max-width:900px;margin:0 auto}
+.board{width:100%;max-width:760px;margin:0 auto;display:grid;gap:10px}
+.board .row{display:grid;grid-template-columns:56px 1fr auto;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 18px;font-size:22px}
+.board .row b{font-family:var(--display)}
+.board .row .s{font-family:var(--mono)}
+.podium{display:flex;gap:16px;align-items:flex-end;justify-content:center;flex-wrap:wrap}
+.pod{width:220px;border-radius:22px 22px 0 0;padding:20px;display:flex;flex-direction:column;justify-content:flex-end;gap:6px}
+.pod .n{font-size:24px;font-weight:900;word-break:break-word}.pod .p{font-family:var(--display);font-size:56px}
+.ctrl{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.center{text-align:center}
+</style>
+</head>
+<body>
+
+<!-- ===== ИГРОК ===== -->
+<section class="scr on" id="sJoin">
+  <div class="logo">IHL <span>Quiz</span></div>
+  <h1 style="font-size:clamp(30px,8vw,46px)">Введи <mark>код</mark> игры</h1>
+  <div class="box">
+    <input id="pinIn" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off">
+    <input id="nameIn" maxlength="18" placeholder="Твоё имя" autocomplete="off">
+    <button class="btn" id="joinBtn">Войти в игру</button>
+    <div class="err" id="joinErr"></div>
+  </div>
+  <p class="muted" style="font-size:13px">IHL Hackathon 2026 · 3 футболки ozbe для топ-3</p>
+</section>
+
+<section class="scr" id="sLobby">
+  <div class="logo">IHL <span>Quiz</span></div>
+  <h1 style="font-size:clamp(28px,7vw,42px)">Ты в <mark>игре!</mark></h1>
+  <p class="muted" id="lobbyName"></p>
+  <p class="muted">Смотри на большой экран. Ждём начала…</p>
+</section>
+
+<section class="scr" id="sQ">
+  <div class="muted" id="pQnum"></div>
+  <div class="qtext disp" id="pQtext"></div>
+  <div class="big" id="pTimer" style="font-size:44px">20</div>
+  <div class="ans" id="pAns"></div>
+</section>
+
+<section class="scr" id="sWait">
+  <div class="res wait"><h2 id="waitT">Ответ принят</h2><p class="muted" style="margin-top:10px">Ждём остальных…</p></div>
+</section>
+
+<section class="scr" id="sRes">
+  <div class="res" id="resBox"></div>
+</section>
+
+<section class="scr" id="sEnd">
+  <div class="res wait" id="endBox"></div>
+</section>
+
+<!-- ===== ВЕДУЩИЙ ===== -->
+<section class="host" id="hLobby">
+  <div class="hbar"><div class="logo">IHL <span>Quiz</span></div><div class="count" id="hCount">0 игроков</div></div>
+  <div class="pinbox"><div><div class="k">Сайт</div><div class="url" id="hUrl"></div></div><div><div class="k">Код игры</div><div class="pin" id="hPin">------</div></div></div>
+  <p class="center muted">Нажми на имя, чтобы удалить игрока</p>
+  <div class="names" id="hNames"></div>
+  <div class="ctrl"><button class="btn" id="hStart">Начать игру</button></div>
+</section>
+
+<section class="host" id="hQ">
+  <div class="hbar"><div class="logo">IHL <span>Quiz</span></div><div class="muted" id="hQnum"></div></div>
+  <div class="hq">
+    <div class="circle" id="hTimer">20</div>
+    <div class="qtext disp" id="hQtext"></div>
+    <div class="stat"><b id="hAnsCount">0</b><span class="muted">ответов</span></div>
+  </div>
+  <div class="ans" id="hAns"></div>
+  <div class="ctrl"><button class="btn ghost" id="hSkip">Показать ответ</button></div>
+</section>
+
+<section class="host" id="hReveal">
+  <div class="hbar"><div class="logo">IHL <span>Quiz</span></div><div class="muted" id="hRnum"></div></div>
+  <div class="qtext disp center" id="hRtext"></div>
+  <div class="bars" id="hBars"></div>
+  <div class="ans" id="hRans"></div>
+  <div class="expl" id="hExpl"></div>
+  <div class="ctrl"><button class="btn" id="hToBoard">Рейтинг</button></div>
+</section>
+
+<section class="host" id="hBoard">
+  <div class="hbar"><div class="logo">IHL <span>Quiz</span></div><div class="muted" id="hBnum"></div></div>
+  <h1 class="center" style="font-size:clamp(32px,5vw,56px)">Топ-<mark>5</mark></h1>
+  <div class="board" id="hTop"></div>
+  <div class="ctrl"><button class="btn" id="hNext">Следующий вопрос</button></div>
+</section>
+
+<section class="host" id="hEnd">
+  <div class="hbar"><div class="logo">IHL <span>Quiz</span></div></div>
+  <h1 class="center" style="font-size:clamp(34px,6vw,64px)">Футболки <mark>ozbe</mark> получают</h1>
+  <div class="podium" id="hPodium"></div>
+  <div class="board" id="hRest"></div>
+</section>
+
+<section class="scr" id="sSetup">
+  <div class="logo">IHL <span>Quiz</span></div>
+  <h1 style="font-size:32px">Нужно подключить <mark>Firebase</mark></h1>
+  <p class="muted" style="max-width:480px">Вставь свой firebaseConfig в блок НАСТРОЙКИ в начале скрипта этого файла.</p>
+</section>
+
+<script>
+/* ================= НАСТРОЙКИ ================= */
+// Вставь сюда firebaseConfig из Firebase Console (Project settings → Your apps → Web)
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDiUC70wz1mPVIFqBQ3XQexMY0ch7LxSMA",
+  authDomain: "ihl-quiz.firebaseapp.com",
+  projectId: "ihl-quiz",
+  storageBucket: "ihl-quiz.firebasestorage.app",
+  messagingSenderId: "606098266782",
+  appId: "1:606098266782:web:e6b3d775043d46fa9fb98f"
+};
+const QUESTIONS = [
+{
+"q": "Перевод ночью новому человеку на 20 000 сум. Какой уровень по ТЗ?",
+"a": [
+"Лёгкий",
+"Простой",
+"Подозрительный",
+"Не попадает в лог"
+],
+"c": 0,
+"t": 20,
+"e": "Небольшое отклонение: непривычное время и новый человек, но сумма малая. Это Лёгкий."
+},
+{
+"q": "Вход с нового устройства и крупная сумма. Что должна сделать программа?",
+"a": [
+"Пропустить и записать в лог",
+"Запросить SMS-код или push",
+"Заблокировать и отправить алерт в Click",
+"Отменить все операции клиента"
+],
+"c": 1,
+"t": 20,
+"e": "Заметное отклонение — уровень Простой. Нужно подтверждение: SMS или push."
+},
+{
+"q": "Что происходит с переводом уровня Лёгкий?",
+"a": [
+"Проходит, событие пишется в лог",
+"Проходит только после SMS-кода",
+"Ждёт ручной проверки",
+"Блокируется до звонка клиенту"
+],
+"c": 0,
+"t": 20,
+"e": "Лёгкий перевод проходит свободно, событие сохраняется в лог."
+},
+{
+"q": "Какое поле в логах помогает поймать резкую смену телефона?",
+"a": [
+"geo_city",
+"device_id",
+"receiver_id",
+"currency"
+],
+"c": 1,
+"t": 20,
+"e": "device_id и channel показывают устройство и канал перевода."
+},
+{
+"q": "Что команды обязаны скинуть организаторам до 15:15?",
+"a": [
+"Ссылку на презентацию",
+"Архив ZIP или RAR с кодом",
+"Видео с демо",
+"Отчёт ИИ по всем логам"
+],
+"c": 1,
+"t": 20,
+"e": "До начала защит нужно скинуть архив с исходным кодом."
+},
+{
+"q": "Что организаторы НЕ дают командам?",
+"a": [
+"Базу логов переводов",
+"API ИИ-моделей",
+"Сервер для запуска",
+"Тестовые шлюзы Click"
+],
+"c": 3,
+"t": 20,
+"e": "Готовые антифрод-сервисы и тестовые шлюзы Click не предоставляются."
+},
+{
+"q": "Что ИИ должен сделать кроме выбора уровня риска?",
+"a": [
+"Вернуть деньги клиенту",
+"Кратко объяснить причину",
+"Позвонить отправителю",
+"Сменить пароль клиента"
+],
+"c": 1,
+"t": 20,
+"e": "ИИ одной-двумя фразами объясняет, почему операция кажется странной."
+},
+{
+"q": "Какие каналы перевода есть в поле channel?",
+"a": [
+"App, Web, USSD",
+"App, SMS, ATM",
+"Web, POS, Email",
+"Только App"
+],
+"c": 0,
+"t": 20,
+"e": "В ТЗ указаны три канала: App, Web и USSD."
+},
+{
+"q": "Серия мелких переводов подряд. Какой уровень по ТЗ?",
+"a": [
+"Лёгкий",
+"Простой",
+"Подозрительный",
+"Это не отклонение"
+],
+"c": 1,
+"t": 20,
+"e": "В ТЗ серия мелких переводов — пример Простого. Подозрительный — это дробление суммы."
+},
+{
+"q": "9 одинаковых переводов одному получателю за 10 минут. Какой уровень?",
+"a": [
+"Лёгкий",
+"Простой",
+"Подозрительный",
+"Норма: это один человек"
+],
+"c": 2,
+"t": 20,
+"e": "Это дробление суммы — явный риск, уровень Подозрительный."
+},
+{
+"q": "Переводы из Ташкента и Нукуса с разницей 3 минуты. Какая пара полей это покажет?",
+"a": [
+"amount + currency",
+"geo_city + timestamp",
+"sender_id + comment",
+"device_id + currency"
+],
+"c": 1,
+"t": 30,
+"e": "Город и время: операции из разных городов с минимальным интервалом."
+},
+{
+"q": "Судьи поставили 8 и 6 по одному критерию. Сколько баллов в итоге?",
+"a": [
+"14",
+"7",
+"8",
+"6"
+],
+"c": 1,
+"t": 30,
+"e": "Итог — среднее двух судей: (8 + 6) / 2 = 7."
+},
+{
+"q": "Какой максимум может набрать команда вместе с бонусом?",
+"a": [
+"60",
+"66",
+"70",
+"100"
+],
+"c": 2,
+"t": 20,
+"e": "60 баллов по основному бланку + до 10 бонусных за Click."
+},
+{
+"q": "Сколько критериев в бланке жюри?",
+"a": [
+"4",
+"5",
+"6",
+"7"
+],
+"c": 2,
+"t": 20,
+"e": "6 критериев, каждый от 1 до 10 баллов."
+},
+{
+"q": "Кто оценивает бонус за оповещение Click?",
+"a": [
+"Оба судьи",
+"Организаторы",
+"Представитель Click в жюри",
+"Зрители в зале"
+],
+"c": 2,
+"t": 20,
+"e": "Бонус оценивает представитель Click в жюри."
+},
+{
+"q": "Какой критерий жюри проверяет минимум ложных тревог?",
+"a": [
+"Техническая реализация",
+"Практическая ценность и соответствие задаче",
+"Креативность и инновационность",
+"Удобство использования (UX/UI)"
+],
+"c": 1,
+"t": 30,
+"e": "Практическая ценность: верно найден фрод и минимум ложных тревог."
+},
+{
+"q": "Учёт времени суток и анализ текста комментария — пример какого критерия?",
+"a": [
+"Качество применения AI",
+"Креативность и инновационность",
+"Техническая реализация",
+"Качество презентации"
+],
+"c": 1,
+"t": 30,
+"e": "В ТЗ это примеры удачных идей для критерия Креативность."
+},
+{
+"q": "Сколько минут защиты отведено на вопросы жюри?",
+"a": [
+"1",
+"2",
+"3",
+"5"
+],
+"c": 1,
+"t": 20,
+"e": "Защита 7 минут: 5 на презентацию и демо, 2 на вопросы."
+},
+{
+"q": "Сколько часов чистой работы у команд, если вычесть обед?",
+"a": [
+"5",
+"4,5",
+"4",
+"5,5"
+],
+"c": 1,
+"t": 30,
+"e": "С 10:00 до 15:00 это 5 часов, минус 30 минут обеда."
+},
+{
+"q": "Какой вариант бонусного интерфейса для Click предлагает ТЗ?",
+"a": [
+"Мобильное приложение банка",
+"Дашборд с карточкой подозрительного перевода",
+"Telegram-бот для клиентов",
+"Email-рассылка клиентам"
+],
+"c": 1,
+"t": 20,
+"e": "Дашборд мониторинга или всплывающий алерт с имитацией интерфейса Click."
+}
+];
+/* ============================================= */
+
+const $=id=>document.getElementById(id);
+const L=["A","B","C","D"];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const show=id=>{document.querySelectorAll(".scr,.host").forEach(e=>e.classList.toggle("on",e.id===id));window.scrollTo(0,0);};
+const ls={get(k){try{return JSON.parse(localStorage.getItem("ihlq_"+k))}catch(e){return null}},set(k,v){try{localStorage.setItem("ihlq_"+k,JSON.stringify(v))}catch(e){}}};
+const TS=()=>firebase.firestore.FieldValue.serverTimestamp();
+
+if(!FIREBASE_CONFIG.projectId){ show("sSetup"); throw new Error("no config"); }
+firebase.initializeApp(FIREBASE_CONFIG);
+const db=firebase.firestore();
+const isHost = location.hash==="#host";
+
+/* ============ ИГРОК ============ */
+let me=null, pin=null, unsubGame=null, unsubMe=null, curQ=-1, qShownAt=0, answered=false, timerInt=null, myDoc=null;
+function player(){
+  const saved=ls.get("me");
+  if(saved){ pin=saved.pin; me=saved; attach(); }
+  $("pinIn").addEventListener("input",e=>e.target.value=e.target.value.replace(/\D/g,""));
+  $("joinBtn").onclick=join;
+  $("nameIn").addEventListener("keydown",e=>{if(e.key==="Enter")join();});
+}
+async function join(){
+  const p=$("pinIn").value.trim(), name=$("nameIn").value.trim().replace(/\s+/g," ");
+  $("joinErr").textContent="";
+  if(p.length!==6) return $("joinErr").textContent="Код из 6 цифр — он на большом экране";
+  if(name.length<2) return $("joinErr").textContent="Напиши имя, хотя бы 2 буквы";
+  $("joinBtn").disabled=true;
+  try{
+    const g=await db.doc("games/"+p).get();
+    if(!g.exists) throw "Игра с таким кодом не найдена";
+    if(g.data().state==="end") throw "Эта игра уже закончилась";
+    const ref=db.collection("games/"+p+"/players").doc();
+    await ref.set({name,score:0,joined:TS()});
+    pin=p; me={pin:p,id:ref.id,name}; ls.set("me",me); attach();
+  }catch(e){ $("joinErr").textContent=typeof e==="string"?e:"Нет связи, попробуй ещё раз"; }
+  $("joinBtn").disabled=false;
+}
+function leave(msg){
+  if(unsubGame)unsubGame(); if(unsubMe)unsubMe(); clearInterval(timerInt);
+  ls.set("me",null); me=null; curQ=-1; show("sJoin"); if(msg)$("joinErr").textContent=msg;
+}
+function attach(){
+  $("lobbyName").textContent=me.name;
+  unsubMe=db.doc("games/"+pin+"/players/"+me.id).onSnapshot(s=>{
+    if(!s.exists) return leave("Тебя удалили из игры. Можно зайти заново.");
+    myDoc=s.data(); renderMine();
+  });
+  unsubGame=db.doc("games/"+pin).onSnapshot(s=>{
+    if(!s.exists) return leave("Игра закрыта");
+    const g=s.data(); onGame(g);
+  });
+}
+let game=null;
+function onGame(g){
+  game=g;
+  if(g.state==="lobby") show("sLobby");
+  else if(g.state==="question"){
+    if(curQ!==g.q){ curQ=g.q; answered=false; qShownAt=Date.now(); renderPQ(g.q); }
+    else if(answered) show("sWait");
+  }
+  else if(g.state==="reveal"||g.state==="board") renderMine();
+  else if(g.state==="end") renderMine();
+}
+function renderPQ(i){
+  const Q=QUESTIONS[i];
+  $("pQnum").textContent=`Вопрос ${i+1} из ${QUESTIONS.length}`;
+  $("pQtext").textContent=Q.q;
+  $("pAns").innerHTML=Q.a.map((a,j)=>`<button class="c${j}" data-j="${j}"><span class="L">${L[j]}</span><span>${esc(a)}</span></button>`).join("");
+  $("pAns").querySelectorAll("button").forEach(b=>b.onclick=()=>answer(+b.dataset.j));
+  show("sQ");
+  clearInterval(timerInt);
+  const tick=()=>{const left=Math.max(0,Q.t-Math.floor((Date.now()-qShownAt)/1000)); $("pTimer").textContent=left; if(!left){clearInterval(timerInt); if(!answered){ $("waitT").textContent="Время вышло"; show("sWait"); }}};
+  tick(); timerInt=setInterval(tick,250);
+}
+async function answer(j){
+  if(answered) return; answered=true; clearInterval(timerInt);
+  const ms=Date.now()-qShownAt; $("waitT").textContent="Ответ принят"; show("sWait");
+  try{ navigator.vibrate&&navigator.vibrate(30); }catch(e){}
+  try{ await db.doc(`games/${pin}/a${curQ}/${me.id}`).set({c:j,ms}); }catch(e){}
+}
+function renderMine(){
+  if(!game||!myDoc) return;
+  if(game.state==="reveal"||game.state==="board"){
+    const last=myDoc.last||{}, got=last.q===game.q;
+    if(!got){ $("resBox").className="res wait"; $("resBox").innerHTML=`<h2>Считаем…</h2>`; show("sRes"); return; }
+    $("resBox").className="res "+(last.ok?"ok":"no");
+    $("resBox").innerHTML=`<h2 style="font-size:34px">${last.ok?"Верно!":(last.ans?"Мимо":"Не успел")}</h2>
+      <div class="big" style="font-size:56px;margin:12px 0">+${last.pts||0}</div>
+      <div class="pill">${myDoc.score} баллов · ${myDoc.rank||"–"}-е место</div>`;
+    show("sRes");
+  }
+  if(game.state==="end"){
+    const r=myDoc.rank||0;
+    $("endBox").innerHTML = r&&r<=3
+      ? `<div class="big">${r}</div><h2 style="margin:8px 0 12px">Ты выиграл футболку <mark>ozbe</mark>!</h2><p class="muted">Подойди к организаторам и покажи этот экран</p><div class="pill" style="margin-top:14px">${esc(me.name)} · ${myDoc.score} баллов</div>`
+      : `<h2>Игра окончена</h2><div class="big" style="font-size:56px;margin:12px 0">${r||"–"}-е</div><div class="pill">${myDoc.score} баллов</div><p class="muted" style="margin-top:14px">Спасибо за игру!</p>`;
+    show("sEnd");
+  }
+}
+
+/* ============ ВЕДУЩИЙ ============ */
+let H={pin:null,players:{},q:-1,unsubA:null,timer:null,answers:{},left:0};
+async function host(){
+  H.pin=String(Math.floor(100000+Math.random()*900000));
+  await db.doc("games/"+H.pin).set({state:"lobby",q:-1,created:TS()});
+  $("hPin").textContent=H.pin;
+  $("hUrl").textContent=location.host+location.pathname.replace(/index\.html$/,"");
+  show("hLobby");
+  db.collection("games/"+H.pin+"/players").onSnapshot(s=>{
+    H.players={}; s.forEach(d=>H.players[d.id]=d.data());
+    const n=s.size; $("hCount").textContent=n+" "+plural(n,"игрок","игрока","игроков");
+    $("hNames").innerHTML=s.docs.map(d=>`<button data-id="${d.id}">${esc(d.data().name)}</button>`).join("");
+    $("hNames").querySelectorAll("button").forEach(b=>b.onclick=()=>db.doc(`games/${H.pin}/players/${b.dataset.id}`).delete());
+  });
+  $("hStart").onclick=()=>{ if(!Object.keys(H.players).length) return alert("Пока никто не зашёл"); nextQ(); };
+  $("hSkip").onclick=reveal;
+  $("hToBoard").onclick=board;
+  $("hNext").onclick=nextQ;
+}
+const plural=(n,a,b,c)=>{const m=n%10,h=n%100;return m===1&&h!==11?a:m>=2&&m<=4&&(h<12||h>14)?b:c;};
+async function nextQ(){
+  H.q++;
+  if(H.q>=QUESTIONS.length) return end();
+  const Q=QUESTIONS[H.q]; H.answers={};
+  await db.doc("games/"+H.pin).update({state:"question",q:H.q});
+  $("hQnum").textContent=`Вопрос ${H.q+1} из ${QUESTIONS.length}`;
+  $("hQtext").textContent=Q.q;
+  $("hAns").innerHTML=Q.a.map((a,j)=>`<div class="c${j}"><span class="L">${L[j]}</span><span>${esc(a)}</span></div>`).join("");
+  $("hAnsCount").textContent=0; show("hQ");
+  H.unsubA=db.collection(`games/${H.pin}/a${H.q}`).onSnapshot(s=>{
+    s.forEach(d=>H.answers[d.id]=d.data());
+    const n=Object.keys(H.answers).length; $("hAnsCount").textContent=n;
+    if(n>=Object.keys(H.players).length) setTimeout(reveal,600);
+  });
+  H.left=Q.t+1; clearInterval(H.timer);   // +1 с запаса на задержку сети
+  const t=()=>{H.left--; $("hTimer").textContent=Math.max(0,H.left); if(H.left<=0) reveal();};
+  t(); H.timer=setInterval(t,1000);
+}
+let revealing=false;
+async function reveal(){
+  if(revealing||$("hQ").classList.contains("on")===false) return; revealing=true;
+  clearInterval(H.timer); if(H.unsubA){H.unsubA();H.unsubA=null;}
+  const Q=QUESTIONS[H.q], dist=[0,0,0,0];
+  const ids=Object.keys(H.players), score={};
+  ids.forEach(id=>score[id]=H.players[id].score||0);
+  const res={};
+  ids.forEach(id=>{
+    const a=H.answers[id]; let pts=0, ok=false;
+    if(a){ dist[a.c]=(dist[a.c]||0)+1; ok=a.c===Q.c; if(ok) pts=Math.max(500,Math.round(1000*(1-Math.min(a.ms,Q.t*1000)/(Q.t*1000)/2))); }
+    score[id]+=pts; res[id]={ok,pts,ans:!!a};
+  });
+  const ranked=ids.sort((x,y)=>score[y]-score[x]);
+  for(let i=0;i<ranked.length;i+=400){
+    const batch=db.batch();
+    ranked.slice(i,i+400).forEach((id,k)=>batch.update(db.doc(`games/${H.pin}/players/${id}`),{score:score[id],rank:i+k+1,last:{q:H.q,...res[id]}}));
+    await batch.commit().catch(()=>{});
+  }
+  ranked.forEach(id=>H.players[id].score=score[id]);
+  H.ranked=ranked;
+  await db.doc("games/"+H.pin).update({state:"reveal",q:H.q});
+  $("hRnum").textContent=`Вопрос ${H.q+1} из ${QUESTIONS.length}`;
+  $("hRtext").textContent=Q.q;
+  const max=Math.max(1,...dist);
+  $("hBars").innerHTML=dist.map((n,j)=>`<div class="bar" style="background:var(--a${j});height:${30+150*n/max}px;opacity:${j===Q.c?1:.45}">${n}</div>`).join("");
+  $("hRans").innerHTML=Q.a.map((a,j)=>`<div class="c${j} ${j===Q.c?"right":"dim"}"><span class="L">${j===Q.c?"✓":L[j]}</span><span>${esc(a)}</span></div>`).join("");
+  $("hExpl").textContent=Q.e;
+  $("hToBoard").textContent = H.q===QUESTIONS.length-1 ? "Итоги" : "Рейтинг";
+  show("hReveal"); revealing=false;
+}
+async function board(){
+  if(H.q===QUESTIONS.length-1) return end();
+  await db.doc("games/"+H.pin).update({state:"board"});
+  $("hBnum").textContent=`После вопроса ${H.q+1} из ${QUESTIONS.length}`;
+  $("hTop").innerHTML=(H.ranked||[]).slice(0,5).map((id,i)=>`<div class="row"><b>${i+1}</b><span>${esc(H.players[id].name)}</span><span class="s">${H.players[id].score}</span></div>`).join("");
+  show("hBoard");
+}
+async function end(){
+  await db.doc("games/"+H.pin).update({state:"end"});
+  const r=H.ranked||[], P=H.players;
+  const order=[1,0,2], h=[230,300,180], col=["#C9D1E8","#FFC93C","#E89B5C"];
+  $("hPodium").innerHTML=order.filter(i=>r[i]).map(i=>`<div class="pod" style="height:${h[order.indexOf(i)]}px;background:linear-gradient(180deg,var(--blue),#1A35B8);border-top:6px solid ${col[order.indexOf(i)]}"><div class="p">${i+1}</div><div class="n">${esc(P[r[i]].name)}</div><div class="muted" style="color:#DCE4FF">${P[r[i]].score} баллов</div></div>`).join("");
+  $("hRest").innerHTML=r.slice(3,8).map((id,i)=>`<div class="row"><b>${i+4}</b><span>${esc(P[id].name)}</span><span class="s">${P[id].score}</span></div>`).join("");
+  show("hEnd");
+}
+
+isHost ? host().catch(e=>{document.body.innerHTML=`<p style="padding:40px;font-size:20px">Не получилось создать игру: ${esc(e.message||e)}<br><br>Проверь, что Firestore создана в test mode.</p>`;}) : player();
+</script>
+</body>
+</html>
